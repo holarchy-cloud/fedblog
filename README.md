@@ -45,23 +45,23 @@ Still ahead: lists, the HTML-style table, figures, links, inline elements, `psp:
 
 ## Run
 
-BaseX is a Compose service defined in the parent repository (`dev-seanmatula.com/compose.yaml`), not here. From the devcontainer it listens at `http://host.docker.internal:8080`. Set `BASEX_ADMIN_PASSWORD` in the parent's `.env`. The API reads that variable, `BASEX_URL` (default `http://host.docker.internal:8080`), and `BASEX_USER` (default `admin`).
-
-From the parent repository:
+BaseX is the Compose service in [`compose.yaml`](compose.yaml). It listens on `http://localhost:8080`. Copy `.env.example` to `.env` and set `BASEX_ADMIN_PASSWORD`. The API reads that variable, `BASEX_URL` (default `http://localhost:8080`), and `BASEX_USER` (default `admin`).
 
 ```sh
+cp .env.example .env   # once; set BASEX_ADMIN_PASSWORD
 docker compose up -d basex
 set -a
 . ./.env
 set +a
-cd fedblog
 cargo run -p api
 ```
 
-In another shell, from `fedblog/crates/editor`, after the `wasm32-unknown-unknown` target and the Dioxus 0.7 `dx` CLI are installed:
+In another shell, from `crates/editor`, after the `wasm32-unknown-unknown` target and the Dioxus 0.7 `dx` CLI are installed:
 
 ```sh
 dx serve --web --port 8081
 ```
 
 Open the address `dx serve` prints.
+
+The parent repository, `sematula/dev-seanmatula.com`, includes this compose file in its seanmatula.com deployment composition.

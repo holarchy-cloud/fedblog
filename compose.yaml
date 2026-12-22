@@ -1,0 +1,19 @@
+name: fedblog
+
+# Services fedblog needs to run on its own. The parent repository includes this
+# file in its seanmatula.com deployment composition.
+services:
+  basex:
+    image: ghcr.io/basexdb/basex:13.0
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:1984:1984"
+    environment:
+      BASEX_ADMIN_PASSWORD: ${BASEX_ADMIN_PASSWORD:?copy .env.example to .env and set BASEX_ADMIN_PASSWORD}
+    command: ["basexhttp", "-L"]
+    volumes:
+      - basex-data:/opt/basex/data
+    restart: unless-stopped
+
+volumes:
+  basex-data:

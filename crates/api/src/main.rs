@@ -18,7 +18,7 @@ struct AppState {
 #[tokio::main]
 async fn main() {
     let basex_url =
-        std::env::var("BASEX_URL").unwrap_or_else(|_| "http://host.docker.internal:8080".to_string());
+        std::env::var("BASEX_URL").unwrap_or_else(|_| "http://localhost:8080".to_string());
     let user = std::env::var("BASEX_USER").unwrap_or_else(|_| "admin".to_string());
     let password = std::env::var("BASEX_ADMIN_PASSWORD").unwrap_or_else(|_| {
         eprintln!("BASEX_ADMIN_PASSWORD is not set");
