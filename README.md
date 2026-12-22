@@ -1,0 +1,67 @@
+# fedblog
+
+A federated blog application: an independent consumer of [Presence Engine](https://github.com/sematula/presence). It is first deployed as seanmatula.com. Deployment and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
+
+The sections below describe what exists today: a DocBook editor and its API.
+
+A DocBook editor. A page is an XML document in BaseX. This slice edits the hello-world article: a document title, sections and paragraphs in one editor, and the raw XML. The public site is not rendered here.
+
+`crates/site`, the public site, is not in the workspace yet.
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| [`fixtures/hello.xml`](fixtures/hello.xml) | DocBook 5.2 `article` used as the seed. One `title`, one `section`, and the hello-world `para` inside that section. `version="5.2"`. |
+| [`crates/api`](crates/api) | The only HTTP service. Tokio, Axum 0.8, and tower-http 0.6. It talks to BaseX with `reqwest` over rustls. |
+| [`crates/editor`](crates/editor) | The editor. Dioxus 0.7, web renderer only (`dioxus/web`), compiled to WebAssembly. Fullstack, server, desktop, and mobile features are off. |
+
+The editor and a later public reader share `crates/api`. Who may write is a later rule on that crate.
+
+## Round trip
+
+BaseX database `pages`, resource `hello.xml`.
+
+- `GET /api/pages/hello` returns the resource as `application/xml`.
+- `PUT /api/pages/hello` replaces that resource with the request body.
+
+Load and Save work on either tab. Save from Article writes DocBook. Save from Raw sends the textarea as `application/xml`. BaseX rejects a body that is not well-formed XML, and the status line shows that failure. What the Article tab edits is under Progress.
+
+The API listens on port 3000. `dx serve --web --port 8081` serves the editor. The page calls the API on the same hostname at port 3000. The API allows that browser origin (`http://127.0.0.1:8081` and `http://localhost:8081`).
+
+The fixture is the seed. The database holds the last successful save, so the two can differ. BaseX omits the XML declaration on GET. The writer emits it. After the editor checks, the stored article is title `Hello`, a section `Greeting` with `Hello, world.` and `Testing 2nd Para.`, and a section `Next` with `More.`
+
+## Progress
+
+The article editor loads, edits, and saves `pages/hello.xml`.
+
+- Document title is a text field. It is the article `title`.
+- The body is one TipTap document. Each section is a title followed by paragraphs. Enter in a paragraph adds a paragraph. Enter in a section title moves into the following paragraph. Add section appends a section. An empty section title is left out of the XML.
+- The Raw tab edits that same document as XML. Save from either tab writes the resource. Save checks well-formedness through BaseX and does not run the DocBook schema.
+- The Rust document model (`parse_article` / `write_article` in `crates/editor/src/document.rs`) is the XML. TipTap JSON is the editing surface. `getHTML()` is not the page.
+- The TipTap bundle is the MIT core at 3.35.0 (`@tiptap/core`, document, paragraph, text, placeholder, and `@tiptap/pm`), built with esbuild into `crates/editor/assets/article-body.js`.
+
+Still ahead: lists, the HTML-style table, figures, links, inline elements, `psp:rid` and `psp:tid`, schema validation on save, and the public HTML render. The comparison that chose this editor is `docs/research/xml-document-editors.md`. The page vocabulary is `docs/research/psp-page-schema.md`.
+
+## Run
+
+BaseX is a Compose service defined in the parent repository (`dev-seanmatula.com/compose.yaml`), not here. From the devcontainer it listens at `http://host.docker.internal:8080`. Set `BASEX_ADMIN_PASSWORD` in the parent's `.env`. The API reads that variable, `BASEX_URL` (default `http://host.docker.internal:8080`), and `BASEX_USER` (default `admin`).
+
+From the parent repository:
+
+```sh
+docker compose up -d basex
+set -a
+. ./.env
+set +a
+cd fedblog
+cargo run -p api
+```
+
+In another shell, from `fedblog/crates/editor`, after the `wasm32-unknown-unknown` target and the Dioxus 0.7 `dx` CLI are installed:
+
+```sh
+dx serve --web --port 8081
+```
+
+Open the address `dx serve` prints.

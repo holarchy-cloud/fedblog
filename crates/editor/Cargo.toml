@@ -1,0 +1,26 @@
+[package]
+name = "editor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+roxmltree = "0.20"
+serde = { version = "1", features = ["derive"] }
+
+[dependencies.dioxus]
+version = "0.7"
+optional = true
+features = ["router"]
+
+[dependencies.reqwest]
+version = "0.12"
+default-features = false
+
+[dependencies.web-sys]
+version = "0.3"
+features = ["Location", "Window"]
+
+[features]
+default = ["web"]
+web = ["dioxus", "dioxus/web"]

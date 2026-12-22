@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns="http://docbook.org/ns/docbook" version="5.2">
+  <title>Hello</title>
+  <section>
+    <para>Hello, world.</para>
+  </section>
+</article>

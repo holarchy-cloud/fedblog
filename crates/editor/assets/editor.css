@@ -1,0 +1,72 @@
+body {
+  font: 16px/1.4 system-ui, sans-serif;
+  margin: 1.25rem;
+}
+
+button {
+  margin-right: 0.4rem;
+}
+
+button[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+label {
+  display: block;
+  margin-top: 1rem;
+}
+
+input[type="text"],
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}
+
+textarea {
+  font-family: ui-monospace, monospace;
+  margin-top: 1rem;
+}
+
+#article-body {
+  border: 1px solid #bbb;
+  margin-top: 1rem;
+  min-height: 12rem;
+  padding: 0.4rem 0.75rem;
+}
+
+#article-body .ProseMirror {
+  min-height: 11rem;
+  outline: none;
+}
+
+#article-body .ProseMirror section {
+  margin: 0.4rem 0 0.9rem;
+}
+
+#article-body .ProseMirror h2.section-title {
+  font-size: 1.15rem;
+  font-weight: 650;
+  margin: 0.2rem 0 0.35rem;
+  min-height: 1.4em;
+}
+
+#article-body .ProseMirror p {
+  margin: 0.35rem 0;
+}
+
+#article-body .ProseMirror h2.section-title.is-empty::before {
+  color: #888;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+#add-section {
+  margin-top: 0.75rem;
+}
+
+#status {
+  min-height: 1.4em;
+}
