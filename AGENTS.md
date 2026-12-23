@@ -1,6 +1,6 @@
 ## fedblog
 
-fedblog is a federated blog application and an independent consumer of Presence Engine (`sematula/presence`). seanmatula.com is its first deployment; deployment config and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. Nothing seanmatula-specific or deployment-specific belongs here, and fedblog must never depend on Presence's database or internals; it consumes authorized content over ActivityPub.
+fedblog is a federated blog application and an independent consumer of Presence Engine (`sematula/presence-engine`). seanmatula.com is its first deployment; deployment config and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. Nothing seanmatula-specific or deployment-specific belongs here, and fedblog must never depend on Presence's database or internals; it consumes authorized content over ActivityPub.
 
 Everything about fedblog lives in this repository: issues, research, ADRs, glossary and agent config.
 

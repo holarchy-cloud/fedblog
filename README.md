@@ -1,6 +1,6 @@
 # fedblog
 
-A federated blog application: an independent consumer of [Presence Engine](https://github.com/sematula/presence). It is first deployed as seanmatula.com. Deployment and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
+A federated blog application: an independent consumer of [Presence Engine](https://github.com/sematula/presence-engine). It is first deployed as seanmatula.com. Deployment and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
 
 The sections below describe what exists today: a DocBook editor and its API.
 

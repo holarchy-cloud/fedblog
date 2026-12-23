@@ -17,7 +17,7 @@ Issues and specs for fedblog live as GitHub issues on `sematula/fedblog`. Use th
 Always pass `-R sematula/fedblog` explicitly. This repository is checked out as a submodule of `sematula/dev-seanmatula.com`, so from the parent `gh` would resolve the parent.
 
 - fedblog work (the application): `-R sematula/fedblog`.
-- Presence Engine work: `-R sematula/presence`.
+- Presence Engine work: `-R sematula/presence-engine`.
 - Deployment and integration (compose, seanmatula.com config): `-R sematula/dev-seanmatula.com`.
 
 If a request spans repos, file one issue in the repo that owns the change and link the others from its body.
