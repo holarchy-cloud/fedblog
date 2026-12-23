@@ -1,0 +1,9 @@
+$kind: collection
+name: fedblog HTTP
+description: |
+  fedblog HTTP instance. Hosts one Application actor and the existing hello-article editor API. Path actor IDs this increment. Unsigned local GET of the actor document succeeds. Inbox POST and ingest are later tickets.
+variables:
+  - key: base_url
+    value: 'http://127.0.0.1:3000'
+  - key: application
+    value: reader

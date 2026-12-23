@@ -1,0 +1,8 @@
+name: local
+values:
+  - key: base_url
+    value: 'http://127.0.0.1:3000'
+    description: Local fedblog HTTP listen address
+  - key: application
+    value: reader
+    description: Local Application preferred username

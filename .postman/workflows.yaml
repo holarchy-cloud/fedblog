@@ -1,0 +1,4 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../postman/specs/fedblog-http.openapi.yaml
+      collection: ../postman/collections/fedblog HTTP

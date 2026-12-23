@@ -2,7 +2,7 @@
 
 A federated blog application: an independent consumer of [Presence Engine](https://github.com/sematula/presence-engine). It is first deployed as seanmatula.com. Deployment and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
 
-The sections below describe what exists today: a DocBook editor and its API.
+The HTTP instance hosts an Application actor and the DocBook editor API.
 
 A DocBook editor. A page is an XML document in BaseX. This slice edits the hello-world article: a document title, sections and paragraphs in one editor, and the raw XML. The public site is not rendered here.
 
@@ -27,7 +27,9 @@ BaseX database `pages`, resource `hello.xml`.
 
 Load and Save work on either tab. Save from Article writes DocBook. Save from Raw sends the textarea as `application/xml`. BaseX rejects a body that is not well-formed XML, and the status line shows that failure. What the Article tab edits is under Progress.
 
-The API listens on port 3000. `dx serve --web --port 8081` serves the editor. The page calls the API on the same hostname at port 3000. The API allows that browser origin (`http://127.0.0.1:8081` and `http://localhost:8081`).
+The API listens on port 3000. GET `/a/<preferred-username>/` returns the Application actor document as `application/activity+json`. The preferred username comes from `APPLICATION_PREFERRED_USERNAME`. Actor IDs use `BASE_URL` (default `http://localhost:3000`). Unsigned local GET of the actor document succeeds. The document advertises inbox and outbox on this instance.
+
+`dx serve --web --port 8081` serves the editor. The page calls the API on the same hostname at port 3000. The API allows that browser origin (`http://127.0.0.1:8081` and `http://localhost:8081`).
 
 The fixture is the seed. The database holds the last successful save, so the two can differ. BaseX omits the XML declaration on GET. The writer emits it. After the editor checks, the stored article is title `Hello`, a section `Greeting` with `Hello, world.` and `Testing 2nd Para.`, and a section `Next` with `More.`
 
@@ -45,10 +47,10 @@ Still ahead: lists, the HTML-style table, figures, links, inline elements, `psp:
 
 ## Run
 
-BaseX is the Compose service in [`compose.yaml`](compose.yaml). It listens on `http://localhost:8080`. Copy `.env.example` to `.env` and set `BASEX_ADMIN_PASSWORD`. The API reads that variable, `BASEX_URL` (default `http://localhost:8080`), and `BASEX_USER` (default `admin`).
+BaseX is the Compose service in [`compose.yaml`](compose.yaml). It listens on `http://localhost:8080`. Copy `.env.example` to `.env` and set `BASEX_ADMIN_PASSWORD` and `APPLICATION_PREFERRED_USERNAME`. The API reads those variables, `BASE_URL` (default `http://localhost:3000`), `BASEX_URL` (default `http://localhost:8080`), and `BASEX_USER` (default `admin`).
 
 ```sh
-cp .env.example .env   # once; set BASEX_ADMIN_PASSWORD
+cp .env.example .env   # once; set BASEX_ADMIN_PASSWORD and APPLICATION_PREFERRED_USERNAME
 docker compose up -d basex
 set -a
 . ./.env

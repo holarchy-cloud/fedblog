@@ -1,0 +1,20 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/a/{{application}}'
+order: 2000
+headers:
+  - key: Accept
+    value: application/activity+json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('slashless actor GET returns the Application document', () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/activity+json');
+        const body = pm.response.json();
+        const name = pm.collectionVariables.get('application') || pm.environment.get('application');
+        pm.expect(body.type).to.eql('Application');
+        pm.expect(body.preferredUsername).to.eql(name);
+      });
+examples: ./.resources/Application actor document without trailing slash.resources/examples

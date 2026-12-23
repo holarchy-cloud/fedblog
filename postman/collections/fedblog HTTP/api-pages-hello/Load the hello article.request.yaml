@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/api/pages/hello'
+order: 1000
+headers:
+  - key: Accept
+    value: application/xml
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('hello article load still returns XML', () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/xml');
+        pm.expect(pm.response.text()).to.include('<title>Hello</title>');
+      });
+examples: ./.resources/Load the hello article.resources/examples

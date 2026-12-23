@@ -1,0 +1,107 @@
+openapi: 3.0.3
+info:
+  title: fedblog HTTP
+  version: 0.1.0
+  description: >
+    fedblog HTTP instance. Hosts one Application actor and the existing
+    hello-article editor API. Path actor IDs this increment. Unsigned local
+    GET of the actor document succeeds. Inbox POST and ingest are later tickets.
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /a/{name}/:
+    get:
+      summary: Application actor document
+      parameters:
+        - $ref: '#/components/parameters/ActorName'
+        - $ref: '#/components/parameters/ActivityPubAccept'
+      responses:
+        '200':
+          description: >
+            Application ActivityStreams document. Canonical IDs use the trailing
+            slash. Unsigned local GET succeeds. Inbox and outbox are advertised
+            on this instance.
+          content:
+            application/activity+json:
+              schema:
+                $ref: '#/components/schemas/ApplicationActor'
+              example:
+                '@context': https://www.w3.org/ns/activitystreams
+                id: http://127.0.0.1:3000/a/reader/
+                type: Application
+                preferredUsername: reader
+                inbox: http://127.0.0.1:3000/a/reader/inbox
+                outbox: http://127.0.0.1:3000/a/reader/outbox
+        '404':
+          description: Name is not this instance's Application preferred username
+  /a/{name}:
+    get:
+      summary: Application actor document without trailing slash
+      parameters:
+        - $ref: '#/components/parameters/ActorName'
+        - $ref: '#/components/parameters/ActivityPubAccept'
+      responses:
+        '200':
+          description: Same Application document as the canonical trailing-slash ID.
+          content:
+            application/activity+json:
+              schema:
+                $ref: '#/components/schemas/ApplicationActor'
+        '404':
+          description: Name is not this instance's Application preferred username
+  /api/pages/hello:
+    get:
+      summary: Load the hello article
+      responses:
+        '200':
+          description: DocBook article XML from BaseX pages/hello.xml
+          content:
+            application/xml:
+              schema:
+                type: string
+    put:
+      summary: Save the hello article
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: BaseX accepted the replacement document
+        '400':
+          description: Body is not well-formed XML
+components:
+  parameters:
+    ActorName:
+      in: path
+      name: name
+      required: true
+      schema:
+        type: string
+      description: Application preferred username from deployment configuration
+    ActivityPubAccept:
+      in: header
+      name: Accept
+      schema:
+        type: string
+        default: application/activity+json
+  schemas:
+    ApplicationActor:
+      type: object
+      required: [id, type, preferredUsername, inbox, outbox]
+      properties:
+        '@context':
+          type: string
+        id:
+          type: string
+        type:
+          type: string
+          enum: [Application]
+        preferredUsername:
+          type: string
+        inbox:
+          type: string
+        outbox:
+          type: string

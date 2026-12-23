@@ -1,0 +1,25 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/api/pages/hello'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/xml
+body:
+  type: xml
+  content: |-
+    <?xml version="1.0" encoding="UTF-8"?>
+    <article xmlns="http://docbook.org/ns/docbook" version="5.2">
+      <title>Hello</title>
+      <section>
+        <para>Hello, world.</para>
+      </section>
+    </article>
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('hello article save still succeeds', () => {
+        pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]);
+      });
+examples: ./.resources/Save the hello article.resources/examples

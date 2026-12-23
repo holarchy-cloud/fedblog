@@ -1,0 +1,23 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/a/:name"
+  method: GET
+  headers:
+    Accept: application/activity+json
+  pathVariables:
+    - key: name
+      value: string
+      disabled: false
+      description: (Required) Application preferred username from deployment configuration
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: text/plain
+  body:
+    type: text
+    content: ""
+order: 2000

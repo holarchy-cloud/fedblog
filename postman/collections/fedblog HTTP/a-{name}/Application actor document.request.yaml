@@ -1,0 +1,24 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/a/{{application}}/'
+order: 1000
+headers:
+  - key: Accept
+    value: application/activity+json
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unsigned GET returns the Application actor document', () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/activity+json');
+        const body = pm.response.json();
+        const name = pm.collectionVariables.get('application') || pm.environment.get('application');
+        const base = pm.collectionVariables.get('base_url') || pm.environment.get('base_url');
+        pm.expect(body.type).to.eql('Application');
+        pm.expect(body.preferredUsername).to.eql(name);
+        pm.expect(body.id).to.eql(base.replace(/\/$/, '') + '/a/' + name + '/');
+        pm.expect(body.inbox).to.eql(base.replace(/\/$/, '') + '/a/' + name + '/inbox');
+        pm.expect(body.outbox).to.eql(base.replace(/\/$/, '') + '/a/' + name + '/outbox');
+      });
+examples: ./.resources/Application actor document.resources/examples

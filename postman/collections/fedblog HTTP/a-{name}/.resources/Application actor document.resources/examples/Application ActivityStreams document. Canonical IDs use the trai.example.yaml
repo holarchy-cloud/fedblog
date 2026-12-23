@@ -1,0 +1,38 @@
+$kind: http-example
+name: |
+  Application ActivityStreams document. Canonical IDs use the trailing slash. Unsigned local GET succeeds. Inbox and outbox are advertised on this instance.
+request:
+  url: "{{baseUrl}}/a/:name/"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/activity+json
+      disabled: false
+      description: ""
+    - key: Accept
+      value: application/activity+json
+  pathVariables:
+    - key: name
+      value: string
+      disabled: false
+      description: (Required) Application preferred username from deployment configuration
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/activity+json
+  body:
+    type: json
+    content: |-
+      {
+        "@context": "https://www.w3.org/ns/activitystreams",
+        "id": "http://127.0.0.1:3000/a/reader/",
+        "type": "Application",
+        "preferredUsername": "reader",
+        "inbox": "http://127.0.0.1:3000/a/reader/inbox",
+        "outbox": "http://127.0.0.1:3000/a/reader/outbox"
+      }
+order: 1000

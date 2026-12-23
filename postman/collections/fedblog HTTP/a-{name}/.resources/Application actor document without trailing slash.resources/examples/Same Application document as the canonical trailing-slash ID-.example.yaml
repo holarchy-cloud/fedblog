@@ -1,0 +1,37 @@
+$kind: http-example
+name: Same Application document as the canonical trailing-slash ID.
+request:
+  url: "{{baseUrl}}/a/:name"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/activity+json
+      disabled: false
+      description: ""
+    - key: Accept
+      value: application/activity+json
+  pathVariables:
+    - key: name
+      value: string
+      disabled: false
+      description: (Required) Application preferred username from deployment configuration
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/activity+json
+  body:
+    type: json
+    content: |-
+      {
+        "id": "string",
+        "type": "Application",
+        "preferredUsername": "string",
+        "inbox": "string",
+        "outbox": "string",
+        "@context": "string"
+      }
+order: 1000
