@@ -51,6 +51,14 @@ BaseX is the Compose service in [`compose.yaml`](compose.yaml). It listens on `h
 
 ```sh
 cp .env.example .env   # once; set BASEX_ADMIN_PASSWORD and APPLICATION_PREFERRED_USERNAME
+docker compose up -d --build
+```
+
+That starts BaseX and the HTTP instance. The API listens on `http://localhost:3000` and talks to BaseX at `http://basex:8080`.
+
+To run the API on the host against the BaseX container:
+
+```sh
 docker compose up -d basex
 set -a
 . ./.env
