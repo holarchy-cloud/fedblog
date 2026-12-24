@@ -133,9 +133,7 @@ async fn inbox_accepts_unsigned_accept_of_follow() {
                 .method("POST")
                 .uri("/a/reader/inbox")
                 .header("content-type", "application/activity+json")
-                .body(Body::from(accept_of_follow(
-                    "http://remote.test/a/source/",
-                )))
+                .body(Body::from(accept_of_follow("http://remote.test/a/source/")))
                 .unwrap(),
         )
         .await

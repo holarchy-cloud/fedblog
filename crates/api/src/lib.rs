@@ -148,28 +148,99 @@ async fn application_inbox(
         return StatusCode::UNAUTHORIZED.into_response();
     }
 
+    if let Some(activity_id) = activity["id"].as_str() {
+        if activity_already_seen(&state, activity_id).await {
+            return StatusCode::ACCEPTED.into_response();
+        }
+    }
+
     track_remote_instance(&state, &actor_id).await;
-    ingest_create(&state, &activity).await;
+    let processed = ingest_activity(&state, &activity).await;
+    if processed {
+        if let Some(activity_id) = activity["id"].as_str() {
+            record_activity(&state, activity_id).await;
+        }
+    }
     StatusCode::ACCEPTED.into_response()
 }
 
-async fn ingest_create(state: &AppState, activity: &Value) {
-    if activity["type"].as_str() != Some("Create") {
-        return;
+fn activity_resource(activity_id: &str) -> String {
+    format!("activities/{}", object_resource(activity_id))
+}
+
+async fn activity_already_seen(state: &AppState, activity_id: &str) -> bool {
+    let Ok(response) = state
+        .client
+        .get(format!(
+            "{}/rest/federation/{}",
+            state.basex_url,
+            activity_resource(activity_id)
+        ))
+        .basic_auth(&state.user, Some(&state.password))
+        .send()
+        .await
+    else {
+        return false;
+    };
+    let Ok(xml) = response.text().await else {
+        return false;
+    };
+    xml.contains("<activity") && !xml.contains("<database")
+}
+
+async fn record_activity(state: &AppState, activity_id: &str) {
+    ensure_basex_database(state, "federation").await;
+    let xml = format!("<activity><id>{}</id></activity>", xml_escape(activity_id));
+    let _ = state
+        .client
+        .put(format!(
+            "{}/rest/federation/{}",
+            state.basex_url,
+            activity_resource(activity_id)
+        ))
+        .basic_auth(&state.user, Some(&state.password))
+        .header(header::CONTENT_TYPE, "application/xml")
+        .body(xml)
+        .send()
+        .await;
+}
+
+async fn ingest_activity(state: &AppState, activity: &Value) -> bool {
+    match activity["type"].as_str() {
+        Some("Create") | Some("Update") => ingest_object(state, activity).await,
+        Some("Delete") => withdraw_object(state, activity).await,
+        _ => true,
     }
+}
+
+async fn ingest_object(state: &AppState, activity: &Value) -> bool {
     let object = &activity["object"];
     let Some(object_id) = object["id"].as_str() else {
-        return;
+        return true;
     };
     match object["type"].as_str() {
-        Some("Article") => {
-            store_ingested(state, object_id, &article_to_docbook(object)).await;
-        }
-        Some("Note") => {
-            store_ingested(state, object_id, &note_to_xml(object)).await;
-        }
-        _ => {}
+        Some("Article") => store_ingested(state, object_id, &article_to_docbook(object)).await,
+        Some("Note") => store_ingested(state, object_id, &note_to_xml(object)).await,
+        _ => true,
     }
+}
+
+async fn withdraw_object(state: &AppState, activity: &Value) -> bool {
+    let Some(object_id) = activity_object_id(activity) else {
+        return true;
+    };
+    state
+        .client
+        .delete(format!(
+            "{}/rest/objects/{}",
+            state.basex_url,
+            object_resource(object_id)
+        ))
+        .basic_auth(&state.user, Some(&state.password))
+        .send()
+        .await
+        .map(|response| response.status().is_success())
+        .unwrap_or(false)
 }
 
 fn note_to_xml(note: &Value) -> String {
@@ -250,9 +321,9 @@ fn object_resource(object_id: &str) -> String {
     resource
 }
 
-async fn store_ingested(state: &AppState, object_id: &str, xml: &str) {
+async fn store_ingested(state: &AppState, object_id: &str, xml: &str) -> bool {
     ensure_basex_database(state, "objects").await;
-    let _ = state
+    state
         .client
         .put(format!(
             "{}/rest/objects/{}",
@@ -263,7 +334,9 @@ async fn store_ingested(state: &AppState, object_id: &str, xml: &str) {
         .header(header::CONTENT_TYPE, "application/xml")
         .body(xml.to_string())
         .send()
-        .await;
+        .await
+        .map(|response| response.status().is_success())
+        .unwrap_or(false)
 }
 
 async fn ensure_basex_database(state: &AppState, name: &str) {

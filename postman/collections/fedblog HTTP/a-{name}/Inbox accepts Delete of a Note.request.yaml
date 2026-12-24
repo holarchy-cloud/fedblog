@@ -1,0 +1,27 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/a/{{application}}/inbox'
+order: 3600
+headers:
+  - key: Content-Type
+    value: application/activity+json
+body:
+  type: json
+  content: |-
+    {
+      "@context": "https://www.w3.org/ns/activitystreams",
+      "id": "http://remote.test/a/source/log/1/#delete",
+      "type": "Delete",
+      "actor": "http://remote.test/a/source/",
+      "object": {
+        "id": "http://remote.test/a/source/log/1/",
+        "type": "Tombstone"
+      }
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unsigned inbox POST of Delete of a Note is accepted', () => {
+        pm.response.to.have.status(202);
+      });
