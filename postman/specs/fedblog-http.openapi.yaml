@@ -5,7 +5,8 @@ info:
   description: >
     fedblog HTTP instance. Hosts one Application actor and the existing
     hello-article editor API. Path actor IDs this increment. Unsigned local
-    GET of the actor document succeeds. Inbox POST and ingest are later tickets.
+    GET of the actor document succeeds. Inbox POST accepts ActivityPub
+    delivery. Ingest of Create, Update, and Delete is a later ticket.
 servers:
   - url: http://127.0.0.1:3000
 paths:
@@ -32,6 +33,10 @@ paths:
                 preferredUsername: reader
                 inbox: http://127.0.0.1:3000/a/reader/inbox
                 outbox: http://127.0.0.1:3000/a/reader/outbox
+                publicKey:
+                  id: http://127.0.0.1:3000/a/reader/#main-key
+                  owner: http://127.0.0.1:3000/a/reader/
+                  publicKeyPem: "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----\n"
         '404':
           description: Name is not this instance's Application preferred username
   /a/{name}:
@@ -47,6 +52,61 @@ paths:
             application/activity+json:
               schema:
                 $ref: '#/components/schemas/ApplicationActor'
+        '404':
+          description: Name is not this instance's Application preferred username
+  /a/{name}/inbox:
+    post:
+      summary: Application inbox
+      parameters:
+        - $ref: '#/components/parameters/ActorName'
+      requestBody:
+        required: true
+        content:
+          application/activity+json:
+            schema:
+              $ref: '#/components/schemas/Activity'
+            example:
+              '@context': https://www.w3.org/ns/activitystreams
+              id: http://remote.test/application-follows/1/accept
+              type: Accept
+              actor: http://remote.test/a/source/
+              object:
+                id: http://127.0.0.1:3000/a/reader/#follow/1
+                type: Follow
+                actor: http://127.0.0.1:3000/a/reader/
+                object: http://remote.test/a/source/
+      responses:
+        '202':
+          description: >
+            Inbox accepted the ActivityPub POST for processing. Receipt is not
+            ingest commitment. Unsigned local POST succeeds. When a Signature
+            header is present, the inbox verifies it.
+        '400':
+          description: Activity is missing an actor, or a present signature is invalid
+        '404':
+          description: Name is not this instance's Application preferred username
+  /a/{name}/outbox:
+    post:
+      summary: Application outbox Follow
+      parameters:
+        - $ref: '#/components/parameters/ActorName'
+      requestBody:
+        required: true
+        content:
+          application/activity+json:
+            schema:
+              $ref: '#/components/schemas/Activity'
+            example:
+              '@context': https://www.w3.org/ns/activitystreams
+              type: Follow
+              object: http://remote.test/a/source/
+      responses:
+        '202':
+          description: >
+            The Application sent Follow to the remote Application inbox.
+            Unsigned local POST succeeds.
+        '400':
+          description: Activity is not a Follow of a remote Application actor
         '404':
           description: Name is not this instance's Application preferred username
   /api/pages/hello:
@@ -90,10 +150,9 @@ components:
   schemas:
     ApplicationActor:
       type: object
-      required: [id, type, preferredUsername, inbox, outbox]
+      required: [id, type, preferredUsername, inbox, outbox, publicKey]
       properties:
-        '@context':
-          type: string
+        '@context': {}
         id:
           type: string
         type:
@@ -105,3 +164,26 @@ components:
           type: string
         outbox:
           type: string
+        publicKey:
+          type: object
+          required: [id, owner, publicKeyPem]
+          properties:
+            id:
+              type: string
+            owner:
+              type: string
+            publicKeyPem:
+              type: string
+    Activity:
+      type: object
+      required: [type, actor]
+      properties:
+        '@context':
+          type: string
+        id:
+          type: string
+        type:
+          type: string
+        actor:
+          type: string
+        object: {}

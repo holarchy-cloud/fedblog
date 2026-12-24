@@ -1,0 +1,17 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/a/{{application}}/inbox'
+order: 4000
+headers:
+  - key: Content-Type
+    value: application/activity+json
+body:
+  type: json
+  content: '{}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('inbox POST without an actor is rejected', () => {
+        pm.response.to.have.status(400);
+      });

@@ -20,5 +20,7 @@ scripts:
         pm.expect(body.id).to.eql(base.replace(/\/$/, '') + '/a/' + name + '/');
         pm.expect(body.inbox).to.eql(base.replace(/\/$/, '') + '/a/' + name + '/inbox');
         pm.expect(body.outbox).to.eql(base.replace(/\/$/, '') + '/a/' + name + '/outbox');
+        pm.expect(body.publicKey.owner).to.eql(base.replace(/\/$/, '') + '/a/' + name + '/');
+        pm.expect(body.publicKey.publicKeyPem).to.include('BEGIN PUBLIC KEY');
       });
 examples: ./.resources/Application actor document.resources/examples

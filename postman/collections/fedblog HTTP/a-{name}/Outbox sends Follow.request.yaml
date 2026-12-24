@@ -1,0 +1,22 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/a/{{application}}/outbox'
+order: 5000
+headers:
+  - key: Content-Type
+    value: application/activity+json
+body:
+  type: json
+  content: |-
+    {
+      "@context": "https://www.w3.org/ns/activitystreams",
+      "type": "Follow",
+      "object": "{{follow_actor}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('outbox Follow route is mounted', () => {
+        pm.expect(pm.response.code).to.be.oneOf([202, 502]);
+      });

@@ -8,11 +8,13 @@ fn live_router() -> axum::Router {
     let password = std::env::var("BASEX_ADMIN_PASSWORD")
         .expect("BASEX_ADMIN_PASSWORD is required for hello article tests");
     router(Config {
-        basex_url: std::env::var("BASEX_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string()),
+        basex_url: std::env::var("BASEX_URL")
+            .unwrap_or_else(|_| "http://127.0.0.1:8080".to_string()),
         basex_user: std::env::var("BASEX_USER").unwrap_or_else(|_| "admin".to_string()),
         basex_password: password,
         preferred_username: "reader".to_string(),
         base_url: "http://fedblog.test".to_string(),
+        application_private_key_pem: None,
     })
 }
 

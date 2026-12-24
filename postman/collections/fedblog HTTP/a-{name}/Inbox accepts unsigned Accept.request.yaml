@@ -1,0 +1,29 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/a/{{application}}/inbox'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/activity+json
+body:
+  type: json
+  content: |-
+    {
+      "@context": "https://www.w3.org/ns/activitystreams",
+      "id": "http://remote.test/application-follows/1/accept",
+      "type": "Accept",
+      "actor": "http://remote.test/a/source/",
+      "object": {
+        "id": "http://127.0.0.1:3000/a/reader/#follow/1",
+        "type": "Follow",
+        "actor": "http://127.0.0.1:3000/a/reader/",
+        "object": "http://remote.test/a/source/"
+      }
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unsigned inbox POST of Follow-related Accept is accepted', () => {
+        pm.response.to.have.status(202);
+      });

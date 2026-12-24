@@ -27,7 +27,7 @@ BaseX database `pages`, resource `hello.xml`.
 
 Load and Save work on either tab. Save from Article writes DocBook. Save from Raw sends the textarea as `application/xml`. BaseX rejects a body that is not well-formed XML, and the status line shows that failure. What the Article tab edits is under Progress.
 
-The API listens on port 3000. GET `/a/<preferred-username>/` returns the Application actor document as `application/activity+json`. The preferred username comes from `APPLICATION_PREFERRED_USERNAME`. Actor IDs use `BASE_URL` (default `http://localhost:3000`). Unsigned local GET of the actor document succeeds. The document advertises inbox and outbox on this instance.
+The API listens on port 3000. GET `/a/<preferred-username>/` returns the Application actor document as `application/activity+json`. The preferred username comes from `APPLICATION_PREFERRED_USERNAME`. Actor IDs use `BASE_URL` (default `http://localhost:3000`). Unsigned local GET of the actor document succeeds. The document advertises inbox, outbox, and `publicKey` on this instance. POST `/a/<preferred-username>/outbox` with a Follow activity sends Follow to the remote Application inbox. POST `/a/<preferred-username>/inbox` accepts ActivityPub delivery. Unsigned local inbox POST succeeds. When a Signature header is present, the inbox verifies it. The instance records the remote instance of a followed or delivering actor in BaseX. Application keys persist in BaseX `federation/application.xml`.
 
 `dx serve --web --port 8081` serves the editor. The page calls the API on the same hostname at port 3000. The API allows that browser origin (`http://127.0.0.1:8081` and `http://localhost:8081`).
 

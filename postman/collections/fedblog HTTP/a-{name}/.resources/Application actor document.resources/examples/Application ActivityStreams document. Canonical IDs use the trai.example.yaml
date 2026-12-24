@@ -33,6 +33,11 @@ response:
         "type": "Application",
         "preferredUsername": "reader",
         "inbox": "http://127.0.0.1:3000/a/reader/inbox",
-        "outbox": "http://127.0.0.1:3000/a/reader/outbox"
+        "outbox": "http://127.0.0.1:3000/a/reader/outbox",
+        "publicKey": {
+          "id": "http://127.0.0.1:3000/a/reader/#main-key",
+          "owner": "http://127.0.0.1:3000/a/reader/",
+          "publicKeyPem": "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----\n"
+        }
       }
 order: 1000

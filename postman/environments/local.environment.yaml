@@ -6,3 +6,6 @@ values:
   - key: application
     value: reader
     description: Local Application preferred username
+  - key: follow_actor
+    value: 'http://remote.test/a/source/'
+    description: Remote Application actor ID to Follow

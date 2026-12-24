@@ -11,6 +11,7 @@ fn test_router() -> axum::Router {
         basex_password: "unused".to_string(),
         preferred_username: "reader".to_string(),
         base_url: "http://fedblog.test".to_string(),
+        application_private_key_pem: None,
     })
 }
 
@@ -44,6 +45,17 @@ async fn unsigned_get_returns_application_actor_document() {
     assert_eq!(body["id"], "http://fedblog.test/a/reader/");
     assert_eq!(body["inbox"], "http://fedblog.test/a/reader/inbox");
     assert_eq!(body["outbox"], "http://fedblog.test/a/reader/outbox");
+    assert_eq!(body["publicKey"]["owner"], "http://fedblog.test/a/reader/");
+    assert_eq!(
+        body["publicKey"]["id"],
+        "http://fedblog.test/a/reader/#main-key"
+    );
+    assert!(
+        body["publicKey"]["publicKeyPem"]
+            .as_str()
+            .is_some_and(|pem| pem.contains("BEGIN PUBLIC KEY")),
+        "actor document advertises the Application public key"
+    );
 }
 
 #[tokio::test]
@@ -54,6 +66,7 @@ async fn actor_document_uses_configured_preferred_username() {
         basex_password: "unused".to_string(),
         preferred_username: "dispatch".to_string(),
         base_url: "http://fedblog.test".to_string(),
+        application_private_key_pem: None,
     });
 
     let response = app
