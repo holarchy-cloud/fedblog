@@ -1,8 +1,8 @@
 ## fedblog
 
-fedblog is a federated blog application and an independent consumer of Presence Engine (`sematula/presence-engine`). seanmatula.com is its first deployment; deployment config and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. Nothing seanmatula-specific or deployment-specific belongs here, and fedblog must never depend on Presence's database or internals; it consumes authorized content over ActivityPub.
+fedblog is a federated blog application and a participating application of Presence Engine (`sematula/presence-engine`). seanmatula.com is its first deployment; deployment config and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. Nothing seanmatula-specific or deployment-specific belongs here, and fedblog must never depend on Presence's database or internals; it consumes authorized content over ActivityPub. Read `docs/architecture-direction.md` and `docs/representation-and-projection.md` before changing storage, editing, or ActivityPub exchange.
 
-Everything about fedblog lives in this repository: issues, research, ADRs, glossary and agent config.
+Issues, research, ADRs, and the glossary live in this repository. Project skills for this workspace live in the parent `.agents/skills/` tree.
 
 ## Agent skills
 
@@ -17,6 +17,10 @@ Default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-f
 ### Domain docs
 
 Single-context: a root `GLOSSARY.md` and `docs/adr/` for fedblog, created when the first term or decision needs one. Presence Engine's glossary is in `presence/` and is not this repo's. See `docs/agents/domain.md`.
+
+### Semantic architecture
+
+When this repository is opened on its own, load the parent skill that matches the change: `../.agents/skills/semantic-modeling`, `activitypub-conformance`, `application-boundary-review`, `representation-and-projection`, or `semantic-authorization`. Skip them for routine work with no semantic, federation, persistence-boundary, representation, or authorization consequence. Presence principles live in the Presence repository.
 
 ### Research
 
