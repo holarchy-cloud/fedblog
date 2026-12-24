@@ -6,7 +6,9 @@ info:
     fedblog HTTP instance. Hosts one Application actor and the existing
     hello-article editor API. Path actor IDs this increment. Unsigned local
     GET of the actor document succeeds. Inbox POST accepts ActivityPub
-    delivery. Ingest of Create, Update, and Delete is a later ticket.
+    delivery. Create of an Article or Note is ingested as XML in BaseX,
+    keyed by the ActivityPub object id. Update, Delete, and duplicate
+    activity ids are a later ticket.
 servers:
   - url: http://127.0.0.1:3000
 paths:
@@ -65,22 +67,54 @@ paths:
           application/activity+json:
             schema:
               $ref: '#/components/schemas/Activity'
-            example:
-              '@context': https://www.w3.org/ns/activitystreams
-              id: http://remote.test/application-follows/1/accept
-              type: Accept
-              actor: http://remote.test/a/source/
-              object:
-                id: http://127.0.0.1:3000/a/reader/#follow/1
-                type: Follow
-                actor: http://127.0.0.1:3000/a/reader/
-                object: http://remote.test/a/source/
+            examples:
+              accept:
+                summary: Follow-related Accept
+                value:
+                  '@context': https://www.w3.org/ns/activitystreams
+                  id: http://remote.test/application-follows/1/accept
+                  type: Accept
+                  actor: http://remote.test/a/source/
+                  object:
+                    id: http://127.0.0.1:3000/a/reader/#follow/1
+                    type: Follow
+                    actor: http://127.0.0.1:3000/a/reader/
+                    object: http://remote.test/a/source/
+              createArticle:
+                summary: Create of an Article
+                value:
+                  '@context': https://www.w3.org/ns/activitystreams
+                  id: http://remote.test/a/source/delivered-article/activity
+                  type: Create
+                  actor: http://remote.test/a/source/
+                  object:
+                    id: http://remote.test/a/source/delivered-article/
+                    type: Article
+                    name: Delivered Article
+                    content: "<p dir=\"auto\">Article delivered to the follower</p>"
+                    attributedTo: http://remote.test/a/source/
+              createNote:
+                summary: Create of a Note
+                value:
+                  '@context': https://www.w3.org/ns/activitystreams
+                  id: http://remote.test/a/source/log/1/activity
+                  type: Create
+                  actor: http://remote.test/a/source/
+                  object:
+                    id: http://remote.test/a/source/log/1/
+                    type: Note
+                    content: "<p dir=\"auto\">Note delivered to the follower</p>"
+                    attributedTo: http://remote.test/a/source/
       responses:
         '202':
           description: >
             Inbox accepted the ActivityPub POST for processing. Receipt is not
             ingest commitment. Unsigned local POST succeeds. When a Signature
-            header is present, the inbox verifies it.
+            header is present, the inbox verifies it. Create of an embedded
+            Article stores a DocBook article in BaseX. Create of an embedded
+            Note stores a small XML note document. Each stored document is
+            keyed by the ActivityPub object id. A second Create with the same
+            object id does not create a second document.
         '400':
           description: Activity is missing an actor, or a present signature is invalid
         '404':

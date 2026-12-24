@@ -1,0 +1,29 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/a/{{application}}/inbox'
+order: 3200
+headers:
+  - key: Content-Type
+    value: application/activity+json
+body:
+  type: json
+  content: |-
+    {
+      "@context": "https://www.w3.org/ns/activitystreams",
+      "id": "http://remote.test/a/source/log/1/activity",
+      "type": "Create",
+      "actor": "http://remote.test/a/source/",
+      "object": {
+        "id": "http://remote.test/a/source/log/1/",
+        "type": "Note",
+        "content": "<p dir=\"auto\">Note delivered to the follower</p>",
+        "attributedTo": "http://remote.test/a/source/"
+      }
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unsigned inbox POST of Create of a Note is accepted', () => {
+        pm.response.to.have.status(202);
+      });

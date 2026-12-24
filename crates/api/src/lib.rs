@@ -149,7 +149,142 @@ async fn application_inbox(
     }
 
     track_remote_instance(&state, &actor_id).await;
+    ingest_create(&state, &activity).await;
     StatusCode::ACCEPTED.into_response()
+}
+
+async fn ingest_create(state: &AppState, activity: &Value) {
+    if activity["type"].as_str() != Some("Create") {
+        return;
+    }
+    let object = &activity["object"];
+    let Some(object_id) = object["id"].as_str() else {
+        return;
+    };
+    match object["type"].as_str() {
+        Some("Article") => {
+            store_ingested(state, object_id, &article_to_docbook(object)).await;
+        }
+        Some("Note") => {
+            store_ingested(state, object_id, &note_to_xml(object)).await;
+        }
+        _ => {}
+    }
+}
+
+fn note_to_xml(note: &Value) -> String {
+    let content = xml_escape(note["content"].as_str().unwrap_or(""));
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<note>\n  <content>{content}</content>\n</note>\n"
+    )
+}
+
+fn article_to_docbook(article: &Value) -> String {
+    let title = xml_escape(article["name"].as_str().unwrap_or(""));
+    let body = html_to_docbook_paras(article["content"].as_str().unwrap_or(""));
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\">\n  <title>{title}</title>\n  <section>\n{body}  </section>\n</article>\n"
+    )
+}
+
+fn html_to_docbook_paras(html: &str) -> String {
+    let mut paragraphs = Vec::new();
+    let lower = html.to_ascii_lowercase();
+    let mut offset = 0;
+    while let Some(relative_start) = find_paragraph_open(&lower[offset..]) {
+        let start = offset + relative_start;
+        let Some(open_end) = lower[start..].find('>') else {
+            break;
+        };
+        let inner_start = start + open_end + 1;
+        let Some(relative_close) = lower[inner_start..].find("</p>") else {
+            break;
+        };
+        paragraphs.push(strip_tags(&html[inner_start..inner_start + relative_close]));
+        offset = inner_start + relative_close + 4;
+    }
+    if paragraphs.is_empty() {
+        paragraphs.push(strip_tags(html));
+    }
+    paragraphs
+        .into_iter()
+        .map(|paragraph| paragraph.trim().to_string())
+        .filter(|paragraph| !paragraph.is_empty())
+        .map(|paragraph| format!("    <para>{}</para>\n", xml_escape(&paragraph)))
+        .collect()
+}
+
+fn find_paragraph_open(html: &str) -> Option<usize> {
+    let mut search_from = 0;
+    while let Some(relative) = html[search_from..].find("<p") {
+        let start = search_from + relative;
+        let after_name = html[start + 2..].chars().next();
+        if after_name.is_some_and(|ch| ch == '>' || ch == '/' || ch.is_ascii_whitespace()) {
+            return Some(start);
+        }
+        search_from = start + 2;
+    }
+    None
+}
+
+fn strip_tags(html: &str) -> String {
+    let mut text = String::new();
+    let mut in_tag = false;
+    for ch in html.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => text.push(ch),
+            _ => {}
+        }
+    }
+    text
+}
+
+fn object_resource(object_id: &str) -> String {
+    let mut resource = String::with_capacity(object_id.len() * 2 + 4);
+    for byte in object_id.as_bytes() {
+        resource.push_str(&format!("{byte:02x}"));
+    }
+    resource.push_str(".xml");
+    resource
+}
+
+async fn store_ingested(state: &AppState, object_id: &str, xml: &str) {
+    ensure_basex_database(state, "objects").await;
+    let _ = state
+        .client
+        .put(format!(
+            "{}/rest/objects/{}",
+            state.basex_url,
+            object_resource(object_id)
+        ))
+        .basic_auth(&state.user, Some(&state.password))
+        .header(header::CONTENT_TYPE, "application/xml")
+        .body(xml.to_string())
+        .send()
+        .await;
+}
+
+async fn ensure_basex_database(state: &AppState, name: &str) {
+    let url = format!("{}/rest/{name}", state.basex_url);
+    let exists = state
+        .client
+        .get(&url)
+        .basic_auth(&state.user, Some(&state.password))
+        .send()
+        .await
+        .map(|response| response.status().is_success())
+        .unwrap_or(false);
+    if exists {
+        return;
+    }
+    let _ = state
+        .client
+        .put(&url)
+        .basic_auth(&state.user, Some(&state.password))
+        .send()
+        .await;
 }
 
 async fn verify_inbox_signature(
@@ -441,12 +576,7 @@ async fn track_remote_instance(state: &AppState, actor_id: &str) {
         xml_escape(&authority),
         xml_escape(actor_id)
     );
-    let _ = state
-        .client
-        .put(format!("{}/rest/federation", state.basex_url))
-        .basic_auth(&state.user, Some(&state.password))
-        .send()
-        .await;
+    ensure_basex_database(state, "federation").await;
     let _ = state
         .client
         .put(format!(
@@ -536,11 +666,21 @@ pub async fn load_or_create_application_key(config: &Config) -> String {
         xml_escape(&private_key_pem),
         xml_escape(&public_key_pem)
     );
-    let _ = client
-        .put(format!("{basex_url}/rest/federation"))
+    let federation_url = format!("{basex_url}/rest/federation");
+    let federation_exists = client
+        .get(&federation_url)
         .basic_auth(&config.basex_user, Some(&config.basex_password))
         .send()
-        .await;
+        .await
+        .map(|response| response.status().is_success())
+        .unwrap_or(false);
+    if !federation_exists {
+        let _ = client
+            .put(&federation_url)
+            .basic_auth(&config.basex_user, Some(&config.basex_password))
+            .send()
+            .await;
+    }
     let _ = client
         .put(&key_url)
         .basic_auth(&config.basex_user, Some(&config.basex_password))
