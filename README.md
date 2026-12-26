@@ -1,8 +1,8 @@
 # fedblog
 
-A federated blog application: an independent consumer of [Presence Engine](https://github.com/sematula/presence-engine). It is first deployed as seanmatula.com. Deployment and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
+A federated blog application: a participating application of [Presence Engine](https://github.com/sematula/presence-engine). It is first deployed as seanmatula.com. Deployment and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
 
-The HTTP instance hosts an Application actor and the DocBook editor API.
+The HTTP instance hosts an Application actor, Follows a remote Application, ingests delivered articles and notes into BaseX, and serves the DocBook editor API.
 
 A DocBook editor. A page is an XML document in BaseX. This slice edits the hello-world article: a document title, sections and paragraphs in one editor, and the raw XML. The public site is not rendered here.
 
@@ -31,7 +31,7 @@ The API listens on port 3000. GET `/a/<preferred-username>/` returns the Applica
 
 `dx serve --web --port 8081` serves the editor. The page calls the API on the same hostname at port 3000. The API allows that browser origin (`http://127.0.0.1:8081` and `http://localhost:8081`).
 
-The fixture is the seed. The database holds the last successful save, so the two can differ. BaseX omits the XML declaration on GET. The writer emits it. After the editor checks, the stored article is title `Hello`, a section `Greeting` with `Hello, world.` and `Testing 2nd Para.`, and a section `Next` with `More.`
+The fixture is the seed. Compose does not create BaseX database `pages`. `GET /api/pages/hello` succeeds after the first successful save of `pages/hello.xml`. The database holds the last successful save, so the stored article and the fixture can differ. BaseX omits the XML declaration on GET. The writer emits it. After the editor checks, the stored article is title `Hello`, a section `Greeting` with `Hello, world.` and `Testing 2nd Para.`, and a section `Next` with `More.`
 
 ## Progress
 
