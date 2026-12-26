@@ -8,7 +8,8 @@ info:
     GET of the actor document succeeds. Inbox POST accepts ActivityPub
     delivery. Create of an Article or Note is ingested as XML in BaseX,
     keyed by the ActivityPub object id. Update replaces that document.
-    Delete withdraws it. A repeated activity id is ignored.
+    Delete withdraws it. A repeated activity id is ignored. Accept of a
+    Follow records that Follow locally.
 servers:
   - url: http://127.0.0.1:3000
 paths:
@@ -162,7 +163,10 @@ paths:
             object id does not create a second document. Update of an Article
             or Note replaces the stored document with the same object id.
             Delete of an Article or Note withdraws that document. A repeated
-            activity id is ignored.
+            activity id is ignored. Accept of a Follow this Application sent
+            records that Follow locally, naming the remote Application actor
+            id. A later Accept of the same Follow does not create a second
+            Follow record.
         '400':
           description: Activity is missing an actor, or a present signature is invalid
         '404':

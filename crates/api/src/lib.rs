@@ -97,7 +97,7 @@ async fn application_actor(
         return StatusCode::NOT_FOUND.into_response();
     }
 
-    let actor_id = format!("{}/a/{}/", state.base_url, state.preferred_username);
+    let actor_id = local_application_id(&state);
     let document = json!({
         "@context": [
             "https://www.w3.org/ns/activitystreams",
@@ -209,8 +209,117 @@ async fn ingest_activity(state: &AppState, activity: &Value) -> bool {
     match activity["type"].as_str() {
         Some("Create") | Some("Update") => ingest_object(state, activity).await,
         Some("Delete") => withdraw_object(state, activity).await,
+        Some("Accept") => record_accepted_follow(state, activity).await,
         _ => true,
     }
+}
+
+fn local_application_id(state: &AppState) -> String {
+    format!("{}/a/{}/", state.base_url, state.preferred_username)
+}
+
+fn accepted_follow(state: &AppState, activity: &Value) -> Option<(Option<String>, String)> {
+    let object = &activity["object"];
+    if object["type"].as_str() != Some("Follow") {
+        return None;
+    }
+    let follow_actor = object["actor"]
+        .as_str()
+        .or_else(|| object["actor"]["id"].as_str())?;
+    if follow_actor.trim_end_matches('/') != local_application_id(state).trim_end_matches('/') {
+        return None;
+    }
+    let remote_actor_id = object["object"]
+        .as_str()
+        .or_else(|| object["object"]["id"].as_str())?;
+    if let Some(accept_actor) = activity_actor_id(activity) {
+        if accept_actor.trim_end_matches('/') != remote_actor_id.trim_end_matches('/') {
+            return None;
+        }
+    }
+    Some((
+        object["id"].as_str().map(str::to_string),
+        remote_actor_id.to_string(),
+    ))
+}
+
+async fn outgoing_follow_was_sent(
+    state: &AppState,
+    follow_id: Option<&str>,
+    remote_actor_id: &str,
+) -> bool {
+    let Ok(response) = state
+        .client
+        .get(format!(
+            "{}/rest/federation/outgoing/{}",
+            state.basex_url,
+            object_resource(remote_actor_id)
+        ))
+        .basic_auth(&state.user, Some(&state.password))
+        .send()
+        .await
+    else {
+        return false;
+    };
+    let Ok(xml) = response.text().await else {
+        return false;
+    };
+    if !(xml.contains("<follow") && xml.contains(remote_actor_id) && !xml.contains("<database")) {
+        return false;
+    }
+    match follow_id {
+        Some(id) => xml.contains(id),
+        None => true,
+    }
+}
+
+async fn record_outgoing_follow(state: &AppState, follow_id: &str, remote_actor_id: &str) {
+    let xml = format!(
+        "<follow><id>{}</id><actor>{}</actor></follow>",
+        xml_escape(follow_id),
+        xml_escape(remote_actor_id)
+    );
+    ensure_basex_database(state, "federation").await;
+    let _ = state
+        .client
+        .put(format!(
+            "{}/rest/federation/outgoing/{}",
+            state.basex_url,
+            object_resource(remote_actor_id)
+        ))
+        .basic_auth(&state.user, Some(&state.password))
+        .header(header::CONTENT_TYPE, "application/xml")
+        .body(xml)
+        .send()
+        .await;
+}
+
+async fn record_accepted_follow(state: &AppState, activity: &Value) -> bool {
+    let Some((follow_id, remote_actor_id)) = accepted_follow(state, activity) else {
+        return true;
+    };
+    if !outgoing_follow_was_sent(state, follow_id.as_deref(), &remote_actor_id).await {
+        return true;
+    }
+    let xml = format!(
+        "<follow><actor>{}</actor></follow>",
+        xml_escape(&remote_actor_id)
+    );
+    ensure_basex_database(state, "federation").await;
+    state
+        .client
+        .put(format!(
+            "{}/rest/federation/follows/{}",
+            state.basex_url,
+            object_resource(&remote_actor_id)
+        ))
+        .basic_auth(&state.user, Some(&state.password))
+        .header(header::CONTENT_TYPE, "application/xml")
+        .body(xml)
+        .send()
+        .await
+        .map(|response| response.status().is_success())
+        .unwrap_or(false)
 }
 
 async fn ingest_object(state: &AppState, activity: &Value) -> bool {
@@ -543,10 +652,11 @@ async fn application_outbox(
 async fn send_follow(state: &AppState, target_id: &str) -> Result<(), ()> {
     let actor = fetch_actor(state, target_id).await?;
     let inbox = actor["inbox"].as_str().unwrap_or(target_id);
-    let actor_id = format!("{}/a/{}/", state.base_url, state.preferred_username);
+    let actor_id = local_application_id(state);
+    let follow_id = format!("{actor_id}#follow/{}", target_id.trim_end_matches('/'));
     let follow = json!({
         "@context": "https://www.w3.org/ns/activitystreams",
-        "id": format!("{actor_id}#follow/{}", target_id.trim_end_matches('/')),
+        "id": follow_id,
         "type": "Follow",
         "actor": actor_id,
         "object": target_id,
@@ -582,6 +692,7 @@ async fn send_follow(state: &AppState, target_id: &str) -> Result<(), ()> {
         .map_err(|_| ())?
         .error_for_status()
         .map_err(|_| ())?;
+    record_outgoing_follow(state, &follow_id, target_id).await;
     track_remote_instance(state, target_id).await;
     Ok(())
 }

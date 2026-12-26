@@ -1,7 +1,7 @@
 $kind: collection
 name: fedblog HTTP
 description: |
-  fedblog HTTP instance. Hosts one Application actor and the existing hello-article editor API. Path actor IDs this increment. Unsigned local GET of the actor document succeeds. Inbox POST accepts ActivityPub delivery. Create of an Article or Note is ingested as XML in BaseX, keyed by the ActivityPub object id. Update replaces that document. Delete withdraws it. A repeated activity id is ignored.
+  fedblog HTTP instance. Hosts one Application actor and the existing hello-article editor API. Path actor IDs this increment. Unsigned local GET of the actor document succeeds. Inbox POST accepts ActivityPub delivery. Create of an Article or Note is ingested as XML in BaseX, keyed by the ActivityPub object id. Update replaces that document. Delete withdraws it. A repeated activity id is ignored. Accept of a Follow this Application sent records that Follow locally, naming the remote Application actor id. A later Accept of the same Follow does not create a second Follow record.
 variables:
   - key: base_url
     value: 'http://127.0.0.1:3000'
