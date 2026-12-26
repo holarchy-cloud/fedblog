@@ -165,8 +165,8 @@ paths:
             Delete of an Article or Note withdraws that document. A repeated
             activity id is ignored. Accept of a Follow this Application sent
             records that Follow locally, naming the remote Application actor
-            id. A later Accept of the same Follow does not create a second
-            Follow record.
+            id. A later Accept of the same Follow, with the same or another
+            activity id, does not create a second Follow record.
         '400':
           description: Activity is missing an actor, or a present signature is invalid
         '404':
@@ -195,6 +195,11 @@ paths:
           description: Activity is not a Follow of a remote Application actor
         '404':
           description: Name is not this instance's Application preferred username
+        '502':
+          description: >
+            The outgoing Follow could not be stored in BaseX, or the remote
+            Application could not be reached or refused the Follow. The Follow
+            is not sent unless it was stored first.
   /api/pages/hello:
     get:
       summary: Load the hello article

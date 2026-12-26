@@ -148,8 +148,11 @@ async fn application_inbox(
         return StatusCode::UNAUTHORIZED.into_response();
     }
 
+    // A remote Application may reuse one Accept id for every Accept of a Follow.
+    // Recording an accepted Follow is idempotent, so a repeat is processed again.
+    let is_accept = activity["type"].as_str() == Some("Accept");
     if let Some(activity_id) = activity["id"].as_str() {
-        if activity_already_seen(&state, activity_id).await {
+        if !is_accept && activity_already_seen(&state, activity_id).await {
             return StatusCode::ACCEPTED.into_response();
         }
     }
@@ -264,23 +267,23 @@ async fn outgoing_follow_was_sent(
     let Ok(xml) = response.text().await else {
         return false;
     };
-    if !(xml.contains("<follow") && xml.contains(remote_actor_id) && !xml.contains("<database")) {
+    if xml_tag(&xml, "actor").as_deref() != Some(remote_actor_id) {
         return false;
     }
     match follow_id {
-        Some(id) => xml.contains(id),
+        Some(id) => xml_tag(&xml, "id").as_deref() == Some(id),
         None => true,
     }
 }
 
-async fn record_outgoing_follow(state: &AppState, follow_id: &str, remote_actor_id: &str) {
+async fn record_outgoing_follow(state: &AppState, follow_id: &str, remote_actor_id: &str) -> bool {
     let xml = format!(
         "<follow><id>{}</id><actor>{}</actor></follow>",
         xml_escape(follow_id),
         xml_escape(remote_actor_id)
     );
     ensure_basex_database(state, "federation").await;
-    let _ = state
+    state
         .client
         .put(format!(
             "{}/rest/federation/outgoing/{}",
@@ -291,7 +294,9 @@ async fn record_outgoing_follow(state: &AppState, follow_id: &str, remote_actor_
         .header(header::CONTENT_TYPE, "application/xml")
         .body(xml)
         .send()
-        .await;
+        .await
+        .map(|response| response.status().is_success())
+        .unwrap_or(false)
 }
 
 async fn record_accepted_follow(state: &AppState, activity: &Value) -> bool {
@@ -678,6 +683,11 @@ async fn send_follow(state: &AppState, target_id: &str) -> Result<(), ()> {
     let signature_header = format!(
         "keyId=\"{actor_id}#main-key\",algorithm=\"rsa-sha256\",headers=\"(request-target) host date digest\",signature=\"{signature_b64}\""
     );
+    // The remote Application may deliver Accept before this POST returns, so the
+    // Follow must already be stored for that Accept to match.
+    if !record_outgoing_follow(state, &follow_id, target_id).await {
+        return Err(());
+    }
     state
         .client
         .post(inbox)
@@ -692,7 +702,6 @@ async fn send_follow(state: &AppState, target_id: &str) -> Result<(), ()> {
         .map_err(|_| ())?
         .error_for_status()
         .map_err(|_| ())?;
-    record_outgoing_follow(state, &follow_id, target_id).await;
     track_remote_instance(state, target_id).await;
     Ok(())
 }

@@ -12,17 +12,6 @@ use tower::ServiceExt;
 
 static FOLLOW_TEST_LOCK: AsyncMutex<()> = AsyncMutex::const_new(());
 
-fn test_config() -> Config {
-    Config {
-        basex_url: "http://127.0.0.1:8080".to_string(),
-        basex_user: "admin".to_string(),
-        basex_password: "unused".to_string(),
-        preferred_username: "reader".to_string(),
-        base_url: "http://fedblog.test".to_string(),
-        application_private_key_pem: None,
-    }
-}
-
 #[derive(Clone)]
 struct RemoteApplication {
     actor_id: String,
@@ -110,6 +99,8 @@ async fn remote_inbox(
 #[tokio::test]
 async fn application_sends_follow_to_remote_application() {
     let _guard = FOLLOW_TEST_LOCK.lock().await;
+    let password = std::env::var("BASEX_ADMIN_PASSWORD")
+        .expect("BASEX_ADMIN_PASSWORD is required to store the outgoing Follow");
     let remote = RemoteApplication::start().await;
     let follow = json!({
         "@context": "https://www.w3.org/ns/activitystreams",
@@ -118,7 +109,7 @@ async fn application_sends_follow_to_remote_application() {
     })
     .to_string();
 
-    let response = router(test_config())
+    let response = router(live_config(password))
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -425,6 +416,137 @@ async fn later_accept_of_the_same_follow_does_not_create_a_second_record() {
         1,
         "later Accept of the same Follow does not create a second Follow record"
     );
+}
+
+/// A remote Application that delivers Accept while it is still handling the
+/// Follow POST, as Presence does.
+async fn start_remote_accepting_during_follow(config: Config) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("remote Application bind");
+    let addr = listener.local_addr().expect("remote Application addr");
+    let actor_id = format!("http://{addr}/a/source/");
+    let remote = RemoteApplication {
+        actor_id: actor_id.clone(),
+        inbox_url: format!("http://{addr}/a/source/inbox"),
+        received: Arc::new(Mutex::new(Vec::new())),
+    };
+    let accepting_actor_id = actor_id.clone();
+    let app = Router::new()
+        .route("/a/source/", get(remote_actor))
+        .route(
+            "/a/source/inbox",
+            post(move |body: String| async move {
+                let follow: Value = serde_json::from_str(&body).expect("delivered Follow");
+                let accept = json!({
+                    "@context": "https://www.w3.org/ns/activitystreams",
+                    "id": format!("{accepting_actor_id}application-follows/1/accept"),
+                    "type": "Accept",
+                    "actor": accepting_actor_id,
+                    "object": follow,
+                });
+                post_inbox(config, accept.to_string()).await
+            }),
+        )
+        .with_state(remote);
+    tokio::spawn(async move {
+        axum::serve(listener, app)
+            .await
+            .expect("remote Application serve");
+    });
+    actor_id
+}
+
+#[tokio::test]
+async fn accept_delivered_during_the_follow_post_records_the_follow() {
+    let _guard = FOLLOW_TEST_LOCK.lock().await;
+    let password = std::env::var("BASEX_ADMIN_PASSWORD")
+        .expect("BASEX_ADMIN_PASSWORD is required to observe a recorded Follow");
+    let config = live_config(password.clone());
+    let remote_actor_id = start_remote_accepting_during_follow(config.clone()).await;
+
+    assert_eq!(
+        post_follow(config, &remote_actor_id).await,
+        StatusCode::ACCEPTED,
+        "outbox POST of Follow is accepted"
+    );
+    assert_eq!(
+        recorded_follow_count(&password, &remote_actor_id).await,
+        1,
+        "an Accept that arrives before the Follow POST returns records the Follow"
+    );
+}
+
+#[tokio::test]
+async fn repeated_accept_id_still_records_a_follow_sent_later() {
+    let _guard = FOLLOW_TEST_LOCK.lock().await;
+    let password = std::env::var("BASEX_ADMIN_PASSWORD")
+        .expect("BASEX_ADMIN_PASSWORD is required to observe a recorded Follow");
+    let remote = RemoteApplication::start().await;
+    let config = live_config(password.clone());
+    let accept = accept_of_follow(
+        &remote.actor_id,
+        &format!("{}application-follows/1/accept", remote.actor_id),
+    );
+
+    assert_eq!(
+        post_inbox(config.clone(), accept.clone()).await,
+        StatusCode::ACCEPTED
+    );
+    assert_eq!(
+        recorded_follow_count(&password, &remote.actor_id).await,
+        0,
+        "Accept before any Follow records nothing"
+    );
+    assert_eq!(
+        post_follow(config.clone(), &remote.actor_id).await,
+        StatusCode::ACCEPTED
+    );
+    assert_eq!(post_inbox(config, accept).await, StatusCode::ACCEPTED);
+    assert_eq!(
+        recorded_follow_count(&password, &remote.actor_id).await,
+        1,
+        "the same Accept id records the Follow once that Follow has been sent"
+    );
+}
+
+#[tokio::test]
+async fn accept_that_does_not_match_the_sent_follow_records_nothing() {
+    let _guard = FOLLOW_TEST_LOCK.lock().await;
+    let password = std::env::var("BASEX_ADMIN_PASSWORD")
+        .expect("BASEX_ADMIN_PASSWORD is required to observe a recorded Follow");
+    let remote = RemoteApplication::start().await;
+    let config = live_config(password.clone());
+    assert_eq!(
+        post_follow(config.clone(), &remote.actor_id).await,
+        StatusCode::ACCEPTED
+    );
+
+    let matching: Value = serde_json::from_str(&accept_of_follow(
+        &remote.actor_id,
+        &format!("{}application-follows/1/accept", remote.actor_id),
+    ))
+    .unwrap();
+    // A prefix of the sent Follow id, so a substring comparison would match it.
+    let mut other_follow = matching.clone();
+    other_follow["object"]["id"] = json!("http://fedblog.test/a/reader/#follow/http://127.0.0.1");
+    let mut other_sender = matching;
+    other_sender["actor"] = json!("http://other.test/a/source/");
+
+    for (accept, reason) in [
+        (other_follow, "Accept of a different Follow id"),
+        (other_sender, "Accept from an actor that was not followed"),
+    ] {
+        assert_eq!(
+            post_inbox(config.clone(), accept.to_string()).await,
+            StatusCode::ACCEPTED
+        );
+        assert_eq!(
+            recorded_follow_count(&password, &remote.actor_id).await,
+            0,
+            "{reason} records nothing"
+        );
+    }
 }
 
 #[tokio::test]
