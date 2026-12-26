@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: fedblog HTTP
-  version: 0.1.0
+  version: 0.1.0-dev
   description: >
     fedblog HTTP instance. Hosts one Application actor and the existing
     hello-article editor API. Path actor IDs this increment. Unsigned local
