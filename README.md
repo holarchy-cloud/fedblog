@@ -75,3 +75,7 @@ dx serve --web --port 8081
 Open the address `dx serve` prints.
 
 The parent repository, `sematula/dev-seanmatula.com`, includes this compose file in its seanmatula.com deployment composition.
+
+## License
+
+fedblog is licensed under the [Business Source License 1.1](LICENSE) (`BUSL-1.1`). Production use is allowed, except offering fedblog, or a substantially similar hosted blog, as a commercial service to third parties. On 2030-12-26, or the fourth anniversary of the first public distribution of a version, whichever comes first, that version converts to the Apache License, Version 2.0. Presence Engine remains AGPL-3.0; the two programs communicate over ActivityPub.
