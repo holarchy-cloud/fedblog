@@ -1,7 +1,7 @@
 name: fedblog
 
 # Services fedblog needs to run on its own. The parent repository includes this
-# file in its seanmatula.com deployment composition.
+# file in its local two-app development composition.
 services:
   basex:
     image: ghcr.io/basexdb/basex:13.0

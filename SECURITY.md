@@ -10,4 +10,4 @@ fedblog is alpha. There is no supported production release. Expect breaking chan
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through GitHub Security Advisories on [sematula/fedblog](https://github.com/sematula/fedblog/security/advisories/new). Do not open a public issue for a vulnerability.
+Report vulnerabilities privately through GitHub Security Advisories on [holarchy-cloud/fedblog](https://github.com/holarchy-cloud/fedblog/security/advisories/new). Do not open a public issue for a vulnerability.

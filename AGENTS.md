@@ -1,6 +1,6 @@
 ## fedblog
 
-fedblog is a federated blog application and a participating application of Presence Engine (`sematula/presence-engine`). seanmatula.com is its first deployment; deployment config and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. Nothing seanmatula-specific or deployment-specific belongs here, and fedblog must never depend on Presence's database or internals; it consumes authorized content over ActivityPub. Read `docs/architecture-direction.md` and `docs/representation-and-projection.md` before changing storage, editing, or ActivityPub exchange.
+fedblog is a federated blog application and a participating application of Presence Engine (`holarchy-cloud/presence-engine`). Deployment config and local composition live in the parent repository, `holarchy-cloud/dev-holarchy`, which includes this repository as a submodule. Nothing deployment-specific belongs here. fedblog must never depend on Presence's database or internals; it consumes authorized content over ActivityPub. Read `docs/architecture-direction.md` and `docs/representation-and-projection.md` before changing storage, editing, or ActivityPub exchange.
 
 Issues, research, ADRs, and the glossary live in this repository. Project skills for this workspace live in the parent `.agents/skills/` tree.
 
@@ -8,7 +8,7 @@ Issues, research, ADRs, and the glossary live in this repository. Project skills
 
 ### Issue tracker
 
-Issues live as GitHub issues on `sematula/fedblog`. Pass `-R sematula/fedblog` to `gh`. See `docs/agents/issue-tracker.md`.
+Issues live as GitHub issues on `holarchy-cloud/fedblog`. Pass `-R holarchy-cloud/fedblog` to `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

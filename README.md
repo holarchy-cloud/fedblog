@@ -2,7 +2,7 @@
 
 fedblog is alpha. Expect breaking changes.
 
-A federated blog application: a participating application of [Presence Engine](https://github.com/sematula/presence-engine). It is first deployed as seanmatula.com. Deployment and local composition live in the parent repository, `sematula/dev-seanmatula.com`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
+A federated blog application: a participating application of [Presence Engine](https://github.com/holarchy-cloud/presence-engine). Deployment and local composition live in the parent repository, `holarchy-cloud/dev-holarchy`, which includes this repository as a submodule. fedblog never reads Presence's database; it consumes authorized content over ActivityPub. Presence Engine's direction is in its `docs/architecture-direction.md`.
 
 The HTTP instance hosts an Application actor, Follows a remote Application, ingests delivered articles and notes into BaseX, and serves the DocBook editor API.
 
@@ -76,7 +76,7 @@ dx serve --web --port 8081
 
 Open the address `dx serve` prints.
 
-The parent repository, `sematula/dev-seanmatula.com`, includes this compose file in its seanmatula.com deployment composition.
+The parent repository, `holarchy-cloud/dev-holarchy`, includes this compose file in its local two-app development composition.
 
 ## License
 

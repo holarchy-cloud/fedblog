@@ -18,8 +18,8 @@ Bounded reading of the fedblog tree against the architectural handoff reconciled
 | Finding | Confidence | Significance | Consequence |
 | --- | --- | --- | --- |
 | Write-back to Presence is documented intent, not running code. Inbox delivery does not grant authority to modify a Presence-managed document. | high | high | later proving-ground objective |
-| fedblog acknowledges Accept and tracks the remote instance. It does not record the accepted Follow. | high | medium | [fedblog #7](https://github.com/sematula/fedblog/issues/7) after parent `#19` |
-| Unsigned local inbox POST still succeeds. Signature checks run when a Signature header is present. | high | medium | [fedblog #8](https://github.com/sematula/fedblog/issues/8) after `#7` |
+| fedblog acknowledges Accept and tracks the remote instance. It does not record the accepted Follow. | high | medium | [fedblog #7](https://github.com/holarchy-cloud/fedblog/issues/7) after parent `#19` |
+| Unsigned local inbox POST still succeeds. Signature checks run when a Signature header is present. | high | medium | [fedblog #8](https://github.com/holarchy-cloud/fedblog/issues/8) after `#7` |
 | Article-tab save rebuilds XML from a narrow model and rejects unrecognized attributes and markup. `crates/editor/src/document.rs` | high | high | follow-up |
 | `/api/pages/hello` has no participant authentication. `crates/api/src/lib.rs` | high | medium | later, with editor auth |
 | Save checks well-formedness, not the DocBook profile. `README.md` | high | medium | later |
@@ -28,4 +28,4 @@ Bounded reading of the fedblog tree against the architectural handoff reconciled
 
 ## Follow-up
 
-The preservation issue is the [Article-tab round trip](https://github.com/sematula/fedblog/issues/6). Parent [end-to-end publish](https://github.com/sematula/dev-seanmatula.com/issues/19) remains the live deployment proof. After that, record the accepted Follow, then ingest only signed delivery from a followed actor. Write-back to Presence stays a later proving-ground objective.
+The preservation issue is the [Article-tab round trip](https://github.com/holarchy-cloud/fedblog/issues/6). Parent [end-to-end publish](https://github.com/holarchy-cloud/dev-holarchy/issues/19) remains the live deployment proof. After that, record the accepted Follow, then ingest only signed delivery from a followed actor. Write-back to Presence stays a later proving-ground objective.
